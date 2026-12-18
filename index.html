@@ -4208,3 +4208,60 @@ proxyFrame.onerror=()=>{proxyStatus.textContent='Seite konnte nicht geladen werd
 }
 proxyForm.addEventListener('submit',e=>{e.preventDefault();proxyLoad()});
 proxyFrame.addEventListener('load',()=>{if(proxyFrame.src&&!proxyFrame.classList.contains('show'))proxyFrame.classList.add('show')});
+idb.all().then(l=>{
+customBgs=l.map(o=>Object.assign(o,{url:URL.createObjectURL(o.blob)}));
+buildTiles();
+applyBackground();
+});
+$('#bgFile').addEventListener('change',async e=>{
+const f=e.target.files[0];
+e.target.value='';
+if(!f)return;
+try{
+const blob=await compressImage(f);
+const o={id:'u'+Date.now(),blob};
+await idb.put(o);
+o.url=URL.createObjectURL(blob);
+customBgs.push(o);
+S.bg=o.id;
+saveSettings();
+buildTiles();
+applyBackground();
+toast(blob.type==='image/gif'?'GIF-Hintergrund hinzugefügt':'Hintergrund hinzugefügt');
+}catch(err){toast('Bild konnte nicht geladen werden')}
+});
+$('#clearHist').addEventListener('click',()=>{
+store.set('history',[]);
+store.set('hcount',{});
+refreshChips();
+toast('Suchverlauf gelöscht');
+});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const mic=$('#micBtn');
+if(!SR)mic.style.display='none';
+else{
+let rec=null;
+mic.addEventListener('click',()=>{
+if(rec){rec.stop();return}
+rec=new SR();
+rec.lang='de-DE';
+rec.interimResults=true;
+mic.classList.add('on');
+rec.onresult=e=>{
+const t=[...e.results].map(r=>r[0].transcript).join('');
+sInput.value=t;
+if(e.results[e.results.length-1].isFinal)doSearch(t);
+};
+rec.onend=()=>{rec=null;mic.classList.remove('on')};
+rec.onerror=()=>{rec=null;mic.classList.remove('on')};
+rec.start();
+});
+}
+refreshChips();
+buildTiles();
+renderSettings();
+applyBackground();
+loadTodos();
+</script>
+</body>
+</html>
